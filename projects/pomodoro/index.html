@@ -136,6 +136,89 @@
     </aside>
   </main>
 
+  <!-- 设置面板 -->
+  <dialog class="settings" id="settings" aria-labelledby="settings-title">
+    <form class="settings__form" data-role="settings-form" novalidate>
+      <header class="settings__head">
+        <h2 class="settings__title" id="settings-title">设置</h2>
+        <button class="icon-btn" type="button" data-action="close-settings" aria-label="关闭设置">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor"
+                  stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </header>
+
+      <fieldset class="settings__group">
+        <legend class="settings__legend">阶段时长</legend>
+
+        <div class="field">
+          <label class="field__label" for="set-focus">专注</label>
+          <div class="field__control">
+            <input class="field__input" id="set-focus" name="focus" type="number"
+                   inputmode="numeric" min="1" max="90" step="1" />
+            <span class="field__unit">分钟</span>
+          </div>
+          <p class="field__hint">1–90 分钟</p>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="set-short">短休息</label>
+          <div class="field__control">
+            <input class="field__input" id="set-short" name="shortBreak" type="number"
+                   inputmode="numeric" min="1" max="30" step="1" />
+            <span class="field__unit">分钟</span>
+          </div>
+          <p class="field__hint">1–30 分钟</p>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="set-long">长休息</label>
+          <div class="field__control">
+            <input class="field__input" id="set-long" name="longBreak" type="number"
+                   inputmode="numeric" min="5" max="60" step="1" />
+            <span class="field__unit">分钟</span>
+          </div>
+          <p class="field__hint">5–60 分钟</p>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="set-interval">长休息间隔</label>
+          <div class="field__control">
+            <input class="field__input" id="set-interval" name="interval" type="number"
+                   inputmode="numeric" min="2" max="8" step="1" />
+            <span class="field__unit">个番茄</span>
+          </div>
+          <p class="field__hint">2–8 个专注番茄后进入长休息</p>
+        </div>
+      </fieldset>
+
+      <fieldset class="settings__group">
+        <legend class="settings__legend">行为</legend>
+
+        <label class="switch">
+          <input class="switch__input" type="checkbox" name="autoStart" />
+          <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+          <span class="switch__text">
+            阶段结束后自动开始下一阶段
+            <span class="switch__sub">关闭时结束后停在待开始状态</span>
+          </span>
+        </label>
+      </fieldset>
+
+      <p class="settings__error" data-role="settings-error" role="alert" hidden></p>
+
+      <footer class="settings__foot">
+        <button class="btn btn--ghost" type="button" data-action="reset-settings">恢复默认</button>
+        <div class="settings__foot-actions">
+          <button class="btn" type="button" data-action="close-settings">取消</button>
+          <button class="btn btn--primary" type="submit">保存</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
   <script src="app.js"></script>
+  <script src="timer.js"></script>
 </body>
 </html>
