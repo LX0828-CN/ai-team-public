@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="description" content="轻量专注计时网页：番茄钟计时、任务清单与今日进度。" />
+  <title>番茄钟 · 专注计时</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <div class="brand">
+        <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="14" r="7.2" fill="currentColor" opacity=".18" />
+          <circle cx="12" cy="14" r="7.2" fill="none" stroke="currentColor" stroke-width="1.8" />
+          <path d="M12 6.6c-1.6-1.5-3.9-1.7-4.3-.6-.3.9 1.1 1.9 2.5 2.1M12 6.6c1.6-1.5 3.9-1.7 4.3-.6.3.9-1.1 1.9-2.5 2.1"
+                fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        <span class="brand__name">番茄钟</span>
+      </div>
+
+      <nav class="topbar__actions" aria-label="快捷入口">
+        <button class="chip" type="button" data-action="open-stats" aria-haspopup="dialog">
+          <span class="chip__label">今日</span>
+          <span class="chip__value" data-role="topbar-tomatoes">0</span>
+          <span class="chip__label chip__label--long">个番茄</span>
+        </button>
+        <button class="icon-btn" type="button" data-action="open-settings" aria-label="打开设置" title="设置">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8" />
+            <path d="M12 3.6v2.2M12 18.2v2.2M4.6 12h2.2M17.2 12h2.2M6.7 6.7l1.6 1.6M15.7 15.7l1.6 1.6M17.3 6.7l-1.6 1.6M8.3 15.7l-1.6 1.6"
+                  fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="layout">
+    <h1 class="visually-hidden">番茄钟 · 专注计时</h1>
+
+    <!-- 计时器 -->
+    <section class="timer-card" aria-labelledby="timer-heading">
+      <div class="timer-card__head">
+        <p class="phase-badge" id="timer-heading">
+          <span class="phase-badge__dot" aria-hidden="true"></span>
+          <span data-role="phase-name">专注</span>
+        </p>
+        <p class="status-text" data-role="status-text">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span data-role="status-label">准备开始</span>
+        </p>
+      </div>
+
+      <div class="dial">
+        <svg class="dial__ring" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+          <circle class="dial__track" cx="100" cy="100" r="88" />
+          <circle class="dial__progress" cx="100" cy="100" r="88" />
+        </svg>
+        <div class="dial__face">
+          <p class="dial__time" data-role="time" aria-live="off">25:00</p>
+          <p class="dial__hint" data-role="round">第 1 轮 · 距长休息 4 个番茄</p>
+        </div>
+      </div>
+
+      <div class="current-task">
+        <span class="current-task__label">当前任务</span>
+        <span class="current-task__name" data-role="current-task">未选择任务</span>
+      </div>
+
+      <div class="controls" role="group" aria-label="计时控制">
+        <button class="btn btn--primary" type="button" data-action="start">开始</button>
+        <button class="btn" type="button" data-action="pause">暂停</button>
+        <button class="btn" type="button" data-action="reset">重置</button>
+        <button class="btn btn--ghost" type="button" data-action="skip">跳过</button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <!-- 任务清单 -->
+      <section class="panel" aria-labelledby="tasks-heading">
+        <div class="panel__head">
+          <h2 class="panel__title" id="tasks-heading">任务清单</h2>
+          <span class="panel__meta" data-role="task-count">0 项</span>
+        </div>
+
+        <ul class="task-list" data-role="task-list"></ul>
+
+        <p class="empty-hint" data-role="task-empty">还没有任务，先添加一个要专注的事。</p>
+
+        <form class="add-task" data-role="add-task-form" autocomplete="off">
+          <label class="visually-hidden" for="new-task">新任务名称</label>
+          <input class="add-task__input" id="new-task" name="title" type="text"
+                 placeholder="添加任务，回车确认" maxlength="80" />
+          <button class="btn btn--small" type="submit" data-action="add-task">添加</button>
+        </form>
+      </section>
+
+      <!-- 今日进度 -->
+      <section class="panel" aria-labelledby="today-heading">
+        <div class="panel__head">
+          <h2 class="panel__title" id="today-heading">今日进度</h2>
+          <span class="panel__meta" data-role="today-date"></span>
+        </div>
+
+        <dl class="stats">
+          <div class="stat">
+            <dt class="stat__label">番茄数</dt>
+            <dd class="stat__value" data-role="stat-tomatoes">0</dd>
+          </div>
+          <div class="stat">
+            <dt class="stat__label">专注时长</dt>
+            <dd class="stat__value" data-role="stat-minutes">0<span class="stat__unit">分钟</span></dd>
+          </div>
+          <div class="stat">
+            <dt class="stat__label">完成任务</dt>
+            <dd class="stat__value" data-role="stat-done">0</dd>
+          </div>
+        </dl>
+
+        <div class="goal">
+          <div class="goal__head">
+            <span>今日目标</span>
+            <span class="goal__count" data-role="goal-count">0 / 8</span>
+          </div>
+          <div class="goal__bar" role="progressbar" aria-valuemin="0" aria-valuemax="8"
+               aria-valuenow="0" aria-label="今日番茄目标进度" data-role="goal-bar">
+            <span class="goal__fill" data-role="goal-fill"></span>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
