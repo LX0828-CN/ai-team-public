@@ -225,10 +225,25 @@
       if (role('goal-count')) role('goal-count').textContent = tomatoes + ' / ' + goal;
 
       var bar = role('goal-bar');
-      if (bar) bar.setAttribute('aria-valuenow', String(Math.min(tomatoes, goal)));
+      if (bar) {
+        bar.setAttribute('aria-valuemax', String(goal));
+        bar.setAttribute('aria-valuenow', String(Math.min(tomatoes, goal)));
+        bar.setAttribute('aria-valuetext', '已完成 ' + tomatoes + ' 个番茄，目标 ' + goal + ' 个');
+      }
       document.documentElement.style.setProperty(
         '--goal-progress', String(Math.min(1, goal > 0 ? tomatoes / goal : 0))
       );
+    },
+
+    /* 读屏播报：只播报状态变化（开始/暂停/换阶段），不播报每秒倒计时。
+       先清空再写入，保证连续两次相同文案也会被重新朗读。 */
+    announce: function (text) {
+      var node = role('sr-status');
+      if (!node || !text) return;
+      node.textContent = '';
+      window.setTimeout(function () {
+        node.textContent = text;
+      }, 40);
     },
 
     /* 注册交互回调：window 02 起用 TimerPage.on('start', fn) 接管逻辑 */

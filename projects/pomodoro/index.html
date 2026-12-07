@@ -6,6 +6,8 @@
   <meta name="color-scheme" content="light dark" />
   <meta name="description" content="轻量专注计时网页：番茄钟计时、任务清单与今日进度。" />
   <title>番茄钟 · 专注计时</title>
+  <!-- 内联图标：不额外加文件，也避免浏览器请求 favicon.ico 时在控制台报 404 -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='19' r='10' fill='%23d0453b'/%3E%3Cpath d='M16 9.5c-2-2-5-2.4-5.6-.9-.4 1.2 1.4 2.5 3.3 2.8M16 9.5c2-2 5-2.4 5.6-.9.4 1.2-1.4 2.5-3.3 2.8' stroke='%231f8f72' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -43,6 +45,9 @@
   <main id="main" class="layout">
     <h1 class="visually-hidden">番茄钟 · 专注计时</h1>
 
+    <!-- 读屏播报：只在开始/暂停/阶段切换时更新，不随每秒倒计时播报 -->
+    <p class="visually-hidden" data-role="sr-status" role="status" aria-live="polite"></p>
+
     <!-- 计时器 -->
     <section class="timer-card" aria-labelledby="timer-heading">
       <div class="timer-card__head">
@@ -62,7 +67,7 @@
           <circle class="dial__progress" cx="100" cy="100" r="88" />
         </svg>
         <div class="dial__face">
-          <p class="dial__time" data-role="time" aria-live="off">25:00</p>
+          <p class="dial__time" data-role="time" role="timer" aria-live="off">25:00</p>
           <p class="dial__hint" data-role="round">第 1 轮 · 距长休息 4 个番茄</p>
         </div>
       </div>
@@ -212,6 +217,28 @@
         </label>
       </fieldset>
 
+      <fieldset class="settings__group">
+        <legend class="settings__legend">提醒</legend>
+
+        <label class="switch">
+          <input class="switch__input" type="checkbox" name="sound" />
+          <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+          <span class="switch__text">
+            阶段结束提示音
+            <span class="switch__sub">专注或休息走完时响一小段提示音</span>
+          </span>
+        </label>
+
+        <label class="switch">
+          <input class="switch__input" type="checkbox" name="notify" />
+          <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+          <span class="switch__text">
+            桌面通知
+            <span class="switch__sub" data-role="notify-hint">页面切到后台时，阶段结束发一条系统通知</span>
+          </span>
+        </label>
+      </fieldset>
+
       <p class="settings__error" data-role="settings-error" role="alert" hidden></p>
 
       <footer class="settings__foot">
@@ -286,5 +313,6 @@
   <script src="timer.js"></script>
   <script src="store.js"></script>
   <script src="tasks.js"></script>
+  <script src="notify.js"></script>
 </body>
 </html>

@@ -1,7 +1,8 @@
 /* ==========================================================================
-   番茄钟 · 页面组件与样式（窗口 01 + 窗口 02 设置面板 + 窗口 03 任务行操作）
+   番茄钟 · 页面组件与样式（窗口 01 + 窗口 02 设置面板 + 窗口 03 任务行操作
+   + 窗口 04 提醒开关与禁用态）
    职责范围：主页面结构、计时器外观、设置与任务对话框、响应式布局。
-   数据与统计逻辑在 store.js / tasks.js。
+   数据与统计逻辑在 store.js / tasks.js，提示音与通知在 notify.js。
    ========================================================================== */
 
 /* ---------- 设计变量 ---------- */
@@ -757,7 +758,8 @@ body[data-status="paused"] .dial__time { opacity: .55; }
   background: var(--surface);
   color: var(--text);
   box-shadow: 0 24px 60px -24px rgba(20, 16, 12, .45);
-  overflow: auto;
+  /* 内容交给表单自己滚：标题和底部按钮不跟着滚走 */
+  overflow: hidden;
 }
 
 .settings::backdrop {
@@ -767,8 +769,13 @@ body[data-status="paused"] .dial__time { opacity: .55; }
 
 .settings__form {
   display: grid;
-  gap: 18px;
-  padding: clamp(16px, 3vw, 22px);
+  grid-auto-rows: min-content;
+  align-content: start;
+  gap: 16px;
+  padding: clamp(16px, 3vw, 22px) clamp(16px, 3vw, 22px) 0;
+  max-height: inherit;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .settings__head {
@@ -896,6 +903,12 @@ body[data-status="paused"] .dial__time { opacity: .55; }
 
 .switch__input:checked + .switch__track { background: var(--accent); }
 .switch__input:checked + .switch__track .switch__thumb { transform: translateX(18px); }
+/* 浏览器不支持桌面通知时开关置灰，避免“看起来能开其实没用” */
+.switch__input:disabled + .switch__track {
+  background: var(--surface-soft);
+  opacity: .7;
+}
+.switch__input:disabled + .switch__track .switch__thumb { background: var(--line-strong); }
 .switch__input:focus-visible + .switch__track {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -936,8 +949,15 @@ body[data-status="paused"] .dial__time { opacity: .55; }
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding-top: 4px;
+  /* 面板变高（提醒开关）后，窄屏/低视口里把按钮固定在底部，不用滚到底才能保存 */
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-top: 2px;
+  padding: 12px 0 calc(16px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 -10px 16px -14px rgba(28, 24, 20, .45);
 }
 
 .settings__foot-actions {

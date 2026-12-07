@@ -19,7 +19,9 @@
     shortBreak: 5,
     longBreak: 15,
     interval: 4,
-    autoStart: false
+    autoStart: false,
+    sound: true,
+    notify: false
   };
 
   var data = null;
@@ -45,7 +47,9 @@
       shortBreak: value.shortBreak,
       longBreak: value.longBreak,
       interval: value.interval,
-      autoStart: !!value.autoStart
+      autoStart: !!value.autoStart,
+      sound: !!value.sound,
+      notify: !!value.notify
     };
   }
 
@@ -109,6 +113,9 @@
       if (isFinite(n) && n === Math.floor(n) && n > 0) out[key] = n;
     });
     out.autoStart = !!raw.autoStart;
+    // 老数据没有这两个字段时按默认值补齐：有提示音，不主动开通知
+    out.sound = raw.sound === undefined ? DEFAULT_SETTINGS.sound : !!raw.sound;
+    out.notify = raw.notify === undefined ? DEFAULT_SETTINGS.notify : !!raw.notify;
     return out;
   }
 

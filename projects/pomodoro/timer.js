@@ -1,8 +1,9 @@
 /* ==========================================================================
-   番茄钟 · 计时状态机与设置（窗口 02）
+   番茄钟 · 计时状态机与设置（窗口 02，窗口 04 补提醒设置与读屏播报）
    本文件负责：计时推进（基于截止时间，切后台不漂移）、阶段循环、
    设置面板与范围校验，并把状态变化同步到窗口 01 的渲染组件。
-   任务管理、本地持久化与今日统计属于窗口 03；提示音/通知属于窗口 04。
+   任务管理、本地持久化与今日统计属于窗口 03；提示音/通知由 notify.js 消费
+   本文件发出的 phase-finished 事件。
    ========================================================================== */
 
 (function () {
@@ -22,7 +23,9 @@
     shortBreak: 5,
     longBreak: 15,
     interval: 4,
-    autoStart: false
+    autoStart: false,
+    sound: true,      // 提示音默认开：不依赖权限，静音设备上也不会出错
+    notify: false     // 通知默认关：必须先由用户在设置里打开并授权
   };
 
   var PHASE_KEY = {
@@ -59,7 +62,9 @@
       shortBreak: source.shortBreak,
       longBreak: source.longBreak,
       interval: source.interval,
-      autoStart: !!source.autoStart
+      autoStart: !!source.autoStart,
+      sound: !!source.sound,
+      notify: !!source.notify
     };
   }
 
@@ -73,6 +78,32 @@
 
   function on(type, handler) {
     (listeners[type] = listeners[type] || []).push(handler);
+  }
+
+  /* ---------- 读屏文案 ---------- */
+
+  /* 85 → 「1 分 25 秒」，1500 → 「25 分钟」 */
+  function durationText(seconds) {
+    var total = Math.max(0, Math.round(seconds));
+    var minutes = Math.floor(total / 60);
+    var rest = total % 60;
+    if (minutes === 0) return rest + ' 秒';
+    if (rest === 0) return minutes + ' 分钟';
+    return minutes + ' 分 ' + rest + ' 秒';
+  }
+
+  function minutesText(minutes) {
+    return Math.max(0, Math.round(minutes)) + ' 分钟';
+  }
+
+  /* 只在状态变化时播报；每秒倒计时不播报，避免读屏被刷屏 */
+  function announce(text) {
+    if (window.TimerPage && TimerPage.announce) {
+      TimerPage.announce(text);
+      return;
+    }
+    var node = document.querySelector('[data-role="sr-status"]');
+    if (node) node.textContent = text;
   }
 
   function stopTicker() {
@@ -119,17 +150,37 @@
   function finishPhase(natural) {
     stopTicker();
     var finished = state.phase;
+    var finishedSeconds = state.total;
 
     if (finished === 'focus') {
       state.focusDone += 1;
       // 带上本阶段实际秒数，统计按真实时长累加，而不是事后反推
-      emit('focus-finished', { natural: natural, focusDone: state.focusDone, seconds: state.total });
-
-      var isLongBreak = state.focusDone % settings.interval === 0;
-      enterPhase(isLongBreak ? 'long-break' : 'short-break');
-    } else {
-      enterPhase('focus');
+      emit('focus-finished', {
+        natural: natural,
+        focusDone: state.focusDone,
+        seconds: finishedSeconds
+      });
     }
+
+    var isLongBreak = finished === 'focus' && state.focusDone % settings.interval === 0;
+    var next = finished === 'focus'
+      ? (isLongBreak ? 'long-break' : 'short-break')
+      : 'focus';
+
+    enterPhase(next);
+
+    // 阶段切换的统一出口：通知与提示音只响应自然结束，跳过不打扰
+    emit('phase-finished', {
+      finished: finished,
+      next: next,
+      natural: natural,
+      seconds: finishedSeconds,
+      nextSeconds: state.total,
+      focusDone: state.focusDone
+    });
+
+    announce((natural ? PHASE_LABEL[finished] + '结束，' : '已跳过' + PHASE_LABEL[finished] + '，') +
+      '接下来是' + PHASE_LABEL[next] + ' ' + minutesText(state.total / 60));
 
     emit('tick');
   }
@@ -138,12 +189,15 @@
 
   function start() {
     if (state.status === 'running') return;
+    var resuming = state.status === 'paused';
     if (state.remaining <= 0) state.remaining = state.total;
     state.status = 'running';
     deadline = Date.now() + state.remaining * 1000;
     startTicker();
     emit('status');
     emit('tick');
+    announce((resuming ? '继续' : '开始') + PHASE_LABEL[state.phase] +
+      '，剩余 ' + durationText(state.remaining));
   }
 
   function pause() {
@@ -153,6 +207,7 @@
     stopTicker();
     emit('status');
     emit('tick');
+    announce('已暂停，剩余 ' + durationText(state.remaining));
   }
 
   function reset() {
@@ -162,6 +217,7 @@
     state.remaining = state.total;
     emit('status');
     emit('tick');
+    announce('已重置为' + PHASE_LABEL[state.phase] + ' ' + minutesText(state.total / 60));
   }
 
   function skip() {
@@ -204,6 +260,8 @@
     settings.longBreak = Number(raw.longBreak);
     settings.interval = Number(raw.interval);
     settings.autoStart = !!raw.autoStart;
+    settings.sound = !!raw.sound;
+    settings.notify = !!raw.notify;
 
     // 只在未开始时立即套用新时长；运行/暂停中保持当前阶段的总时长不变，
     // 新时长从下一阶段生效。这样进度环比例和统计记录的秒数都对应真实走过的一段。
@@ -286,6 +344,8 @@
     form.elements.longBreak.value = values.longBreak;
     form.elements.interval.value = values.interval;
     form.elements.autoStart.checked = !!values.autoStart;
+    form.elements.sound.checked = !!values.sound;
+    form.elements.notify.checked = !!values.notify;
   }
 
   function readForm() {
@@ -294,7 +354,9 @@
       shortBreak: form.elements.shortBreak.value,
       longBreak: form.elements.longBreak.value,
       interval: form.elements.interval.value,
-      autoStart: form.elements.autoStart.checked
+      autoStart: form.elements.autoStart.checked,
+      sound: form.elements.sound.checked,
+      notify: form.elements.notify.checked
     };
   }
 
