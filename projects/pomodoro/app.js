@@ -84,6 +84,10 @@
       var total = totalSeconds > 0 ? totalSeconds : 1;
       var ratio = Math.min(1, Math.max(0, remainingSeconds / total));
       document.documentElement.style.setProperty('--ring-progress', String(ratio));
+
+      // 满环或空环时改用平头端点：圆头在同一位置首尾相接会叠出一处凸起
+      var ring = document.querySelector('.dial__progress');
+      if (ring) ring.classList.toggle('dial__progress--seamless', ratio >= 0.999 || ratio <= 0.001);
     },
 
     /* 轮次提示，例如「第 2 轮 · 距长休息 2 个番茄」 */
@@ -116,12 +120,16 @@
         if (task.current) item.className += ' task-item--current';
         if (task.done) item.className += ' task-item--done';
 
+        var checkHit = document.createElement('label');
+        checkHit.className = 'task-item__check-hit';
+
         var check = document.createElement('input');
         check.type = 'checkbox';
         check.className = 'task-item__check';
         check.checked = !!task.done;
         check.setAttribute('data-task-id', task.id);
         check.setAttribute('aria-label', '完成任务：' + task.title);
+        checkHit.appendChild(check);
 
         var body = document.createElement('div');
         body.className = 'task-item__body';
@@ -151,7 +159,7 @@
         body.appendChild(title);
         body.appendChild(foot);
 
-        item.appendChild(check);
+        item.appendChild(checkHit);
         item.appendChild(body);
         list.appendChild(item);
       });

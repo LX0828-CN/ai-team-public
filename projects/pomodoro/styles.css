@@ -330,6 +330,11 @@ body[data-status="paused"] .dial__time { opacity: .55; }
   transition: stroke-dashoffset .4s ease, stroke .3s ease;
 }
 
+/* 满环 / 空环：圆头端点会在起点叠出凸起，改用平头端点 */
+.dial__progress--seamless {
+  stroke-linecap: butt;
+}
+
 .dial__face {
   position: relative;
   display: grid;
@@ -469,19 +474,29 @@ body[data-status="paused"] .dial__time { opacity: .55; }
 
 .task-item {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
-  gap: 4px 10px;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 4px 6px;
   align-items: start;
-  padding: 9px 8px;
+  padding: 6px 8px;
   border-radius: var(--radius-sm);
   min-width: 0;
 }
 .task-item:hover { background: var(--surface-soft); }
 
+/* 勾选命中区 40×40，可视勾选框仍为 20×20，避免触控误点 */
+.task-item__check-hit {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
 .task-item__check {
   width: 20px;
   height: 20px;
-  margin: 2px 0 0;
+  margin: 0;
   accent-color: var(--accent);
   cursor: pointer;
 }
@@ -516,7 +531,7 @@ body[data-status="paused"] .dial__time { opacity: .55; }
 /* 任务操作：文字按钮，保留足够点击高度但不占版面 */
 .task-item__pick {
   flex: none;
-  min-height: 28px;
+  min-height: 36px;
   padding: 0 6px;
   border: 0;
   border-radius: 8px;
