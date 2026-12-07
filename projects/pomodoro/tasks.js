@@ -20,11 +20,10 @@
     if (parts.length !== 3) return key || '';
     try {
       var date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-      return new Intl.DateTimeFormat('zh-CN', {
-        month: 'long',
-        day: 'numeric',
-        weekday: 'short'
-      }).format(date);
+      // 分开取「月日」和「星期」，合并成「12月8日 周二」，比连续输出更好读
+      var day = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric' }).format(date);
+      var week = new Intl.DateTimeFormat('zh-CN', { weekday: 'short' }).format(date);
+      return day + ' ' + week;
     } catch (err) {
       return key;
     }

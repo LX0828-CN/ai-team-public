@@ -49,11 +49,10 @@
 
   function formatToday() {
     try {
-      return new Intl.DateTimeFormat('zh-CN', {
-        month: 'long',
-        day: 'numeric',
-        weekday: 'short'
-      }).format(new Date());
+      var now = new Date();
+      var day = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric' }).format(now);
+      var week = new Intl.DateTimeFormat('zh-CN', { weekday: 'short' }).format(now);
+      return day + ' ' + week;
     } catch (err) {
       return '';
     }
