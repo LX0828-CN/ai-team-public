@@ -92,18 +92,24 @@
 
         <p class="empty-hint" data-role="task-empty">还没有任务，先添加一个要专注的事。</p>
 
+        <p class="notice" data-role="storage-notice" hidden>
+          浏览器本地存储不可用（常见于隐私模式），本次的任务与设置只在当前页面有效。
+        </p>
+
         <form class="add-task" data-role="add-task-form" autocomplete="off">
           <label class="visually-hidden" for="new-task">新任务名称</label>
           <input class="add-task__input" id="new-task" name="title" type="text"
                  placeholder="添加任务，回车确认" maxlength="80" />
-          <button class="btn btn--small" type="submit" data-action="add-task">添加</button>
+          <button class="btn btn--small" type="submit">添加</button>
         </form>
+
+        <p class="add-task__error" data-role="task-error" role="alert" hidden></p>
       </section>
 
       <!-- 今日进度 -->
-      <section class="panel" aria-labelledby="today-heading">
+      <section class="panel" aria-labelledby="today-heading" data-role="today-panel">
         <div class="panel__head">
-          <h2 class="panel__title" id="today-heading">今日进度</h2>
+          <h2 class="panel__title" id="today-heading" tabindex="-1">今日进度</h2>
           <span class="panel__meta" data-role="today-date"></span>
         </div>
 
@@ -218,7 +224,67 @@
     </form>
   </dialog>
 
+  <!-- 重命名任务 -->
+  <dialog class="settings" id="task-edit" aria-labelledby="task-edit-title">
+    <form class="settings__form" data-role="task-edit-form" autocomplete="off" novalidate>
+      <header class="settings__head">
+        <h2 class="settings__title" id="task-edit-title">编辑任务</h2>
+        <button class="icon-btn" type="button" data-action="cancel-task-edit" aria-label="关闭">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor"
+                  stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="field field--single">
+        <label class="field__label" for="edit-task-title">任务名称</label>
+        <div class="field__control">
+          <input class="field__input" id="edit-task-title" name="title" type="text"
+                 maxlength="80" autocomplete="off" />
+        </div>
+      </div>
+
+      <p class="settings__error" data-role="task-edit-error" role="alert" hidden></p>
+
+      <footer class="settings__foot">
+        <span></span>
+        <div class="settings__foot-actions">
+          <button class="btn" type="button" data-action="cancel-task-edit">取消</button>
+          <button class="btn btn--primary" type="submit">保存</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- 删除任务确认 -->
+  <dialog class="settings confirm" id="confirm-delete" aria-labelledby="confirm-delete-title">
+    <form class="settings__form" data-role="confirm-delete-form">
+      <header class="settings__head">
+        <h2 class="settings__title" id="confirm-delete-title">删除任务</h2>
+        <button class="icon-btn" type="button" data-action="cancel-delete" aria-label="关闭">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor"
+                  stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </header>
+
+      <p class="confirm__text" data-role="confirm-delete-text"></p>
+
+      <footer class="settings__foot">
+        <span></span>
+        <div class="settings__foot-actions">
+          <button class="btn" type="button" data-action="cancel-delete">取消</button>
+          <button class="btn btn--danger" type="submit">删除</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
   <script src="app.js"></script>
   <script src="timer.js"></script>
+  <script src="store.js"></script>
+  <script src="tasks.js"></script>
 </body>
 </html>

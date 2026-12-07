@@ -1,8 +1,7 @@
 /* ==========================================================================
-   番茄钟 · 页面组件脚本（窗口 01）
-   本文件只负责「把状态渲染成界面」和「把按钮点击转成 action 事件」。
-   计时状态机、阶段循环、设置面板、任务持久化与统计属于后续窗口，
-   因此这里不含任何计时推进逻辑；窗口 02 只需调用 TimerPage 的方法。
+   番茄钟 · 页面组件脚本（窗口 01，窗口 03 补齐任务行操作）
+   本文件只负责「把状态渲染成界面」和「把点击/勾选转成 action 事件」。
+   计时状态机在 timer.js，数据与统计在 store.js，任务交互在 tasks.js。
    ========================================================================== */
 
 (function () {
@@ -14,15 +13,20 @@
     'long-break':   { label: '长休息' }
   };
 
-  // 窗口 01 仅用于验证多任务列表在窄屏下的换行与截断表现；
-  // 窗口 03 接入真实任务数据后应删除这段示例。
-  var SAMPLE_TASKS = [
-    { id: 'demo-1', title: '写项目周报', tomatoes: 2, done: false, current: true },
-    { id: 'demo-2', title: '重构计时器状态机', tomatoes: 0, done: false, current: false },
-    { id: 'demo-3', title: '整理会议记录并同步给团队', tomatoes: 1, done: true, current: false }
-  ];
-
   var handlers = {};
+
+  /* 任务行内的图标按钮：静态 SVG，不含任何用户数据 */
+  var ICONS = {
+    edit: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+          '<path d="M4.5 19.5h4L19 9a2.1 2.1 0 0 0-3-3L4.5 17.5v2z" fill="none" ' +
+          'stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />' +
+          '<path d="M14.8 7.2l2 2" fill="none" stroke="currentColor" stroke-width="1.7" />' +
+          '</svg>',
+    remove: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+            '<path d="M5.5 7h13M9.5 7V5.2h5V7M7.2 7l.8 11.3a1.6 1.6 0 0 0 1.6 1.5h4.8a1.6 1.6 0 0 0 1.6-1.5L16.8 7" ' +
+            'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />' +
+            '</svg>'
+  };
 
   function role(name) {
     return document.querySelector('[data-role="' + name + '"]');
@@ -117,6 +121,7 @@
       (tasks || []).forEach(function (task) {
         var item = document.createElement('li');
         item.className = 'task-item';
+        item.setAttribute('data-task-id', task.id);
         if (task.current) item.className += ' task-item--current';
         if (task.done) item.className += ' task-item--done';
 
@@ -128,6 +133,7 @@
         check.className = 'task-item__check';
         check.checked = !!task.done;
         check.setAttribute('data-task-id', task.id);
+        check.setAttribute('data-task-toggle', '');
         check.setAttribute('aria-label', '完成任务：' + task.title);
         checkHit.appendChild(check);
 
@@ -145,17 +151,42 @@
         meta.className = 'task-item__meta';
         meta.textContent = (task.tomatoes || 0) + ' 个番茄';
 
+        var actions = document.createElement('div');
+        actions.className = 'task-item__actions';
+
         var pick = document.createElement('button');
         pick.type = 'button';
         pick.className = 'task-item__pick';
-        pick.textContent = task.current ? '进行中' : '选为当前';
-        pick.disabled = !!task.current;
+        pick.textContent = task.current ? '进行中' : (task.done ? '已完成' : '选为当前');
+        pick.disabled = !!task.current || !!task.done;
         pick.setAttribute('data-action', 'select-task');
         pick.setAttribute('data-task-id', task.id);
         pick.setAttribute('aria-label', (task.current ? '当前任务：' : '选为当前任务：') + task.title);
 
+        var edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'icon-btn icon-btn--sm';
+        edit.innerHTML = ICONS.edit;
+        edit.setAttribute('data-action', 'edit-task');
+        edit.setAttribute('data-task-id', task.id);
+        edit.setAttribute('aria-label', '编辑任务：' + task.title);
+        edit.title = '编辑';
+
+        var remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'icon-btn icon-btn--sm icon-btn--sm-danger';
+        remove.innerHTML = ICONS.remove;
+        remove.setAttribute('data-action', 'delete-task');
+        remove.setAttribute('data-task-id', task.id);
+        remove.setAttribute('aria-label', '删除任务：' + task.title);
+        remove.title = '删除';
+
+        actions.appendChild(pick);
+        actions.appendChild(edit);
+        actions.appendChild(remove);
+
         foot.appendChild(meta);
-        foot.appendChild(pick);
+        foot.appendChild(actions);
         body.appendChild(title);
         body.appendChild(foot);
 
@@ -231,15 +262,23 @@
     if (handler) handler(form, event);
   });
 
+  /* 任务勾选走 change 而不是 click：键盘空格、label 点击都能覆盖 */
+  document.addEventListener('change', function (event) {
+    var box = event.target.closest('[data-task-toggle]');
+    if (!box) return;
+    var handler = handlers['toggle-task'];
+    if (handler) handler(box, event);
+  });
+
   document.documentElement.style.setProperty('--ring-progress', String(1));
 
-  // 初始渲染：默认 25 分钟专注阶段（真实计时的推进由窗口 02 实现）
+  // 初始渲染：默认 25 分钟专注阶段；真实任务与统计由 store.js / tasks.js 载入后覆盖
   TimerPage.setPhase('focus');
   TimerPage.setStatus('idle');
   TimerPage.setRemaining(25 * 60, 25 * 60);
   TimerPage.setRound(1, 4);
   TimerPage.setCurrentTask(null);
-  TimerPage.setTasks(SAMPLE_TASKS);
+  TimerPage.setTasks([]);
   TimerPage.setToday({ tomatoes: 0, minutes: 0, doneTasks: 0, goal: 8 });
 
   window.TimerPage = TimerPage;

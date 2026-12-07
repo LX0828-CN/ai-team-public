@@ -122,7 +122,8 @@
 
     if (finished === 'focus') {
       state.focusDone += 1;
-      emit('focus-finished', { natural: natural, focusDone: state.focusDone });
+      // 带上本阶段实际秒数，统计按真实时长累加，而不是事后反推
+      emit('focus-finished', { natural: natural, focusDone: state.focusDone, seconds: state.total });
 
       var isLongBreak = state.focusDone % settings.interval === 0;
       enterPhase(isLongBreak ? 'long-break' : 'short-break');
@@ -204,13 +205,11 @@
     settings.interval = Number(raw.interval);
     settings.autoStart = !!raw.autoStart;
 
-    // 当前阶段尚未开始时，按新时长重置显示；运行/暂停中保留正在走的倒计时
-    state.total = phaseSeconds(state.phase);
+    // 只在未开始时立即套用新时长；运行/暂停中保持当前阶段的总时长不变，
+    // 新时长从下一阶段生效。这样进度环比例和统计记录的秒数都对应真实走过的一段。
     if (state.status === 'idle') {
+      state.total = phaseSeconds(state.phase);
       state.remaining = state.total;
-    } else if (state.remaining > state.total) {
-      state.remaining = state.total;
-      if (state.status === 'running') deadline = Date.now() + state.remaining * 1000;
     }
 
     emit('settings', copySettings(settings));

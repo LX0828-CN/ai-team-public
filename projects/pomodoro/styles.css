@@ -1,7 +1,7 @@
 /* ==========================================================================
-   番茄钟 · 页面组件与样式（窗口 01 + 窗口 02 设置面板）
-   职责范围：主页面结构、计时器外观、设置面板、响应式布局。
-   任务持久化与统计逻辑在窗口 03 补充。
+   番茄钟 · 页面组件与样式（窗口 01 + 窗口 02 设置面板 + 窗口 03 任务行操作）
+   职责范围：主页面结构、计时器外观、设置与任务对话框、响应式布局。
+   数据与统计逻辑在 store.js / tasks.js。
    ========================================================================== */
 
 /* ---------- 设计变量 ---------- */
@@ -21,6 +21,9 @@
 
   --accent: var(--phase-focus);
   --accent-soft: #fdecea;
+
+  --danger: #b3342a;
+  --danger-soft: #fdecea;
 
   --radius-lg: 22px;
   --radius-md: 14px;
@@ -45,6 +48,8 @@
     --line-strong: #443f4b;
 
     --accent-soft: rgba(208, 69, 59, .16);
+    --danger: #c94a40;
+    --danger-soft: rgba(208, 69, 59, .18);
     --shadow-card: 0 1px 2px rgba(0, 0, 0, .4), 0 16px 32px -22px rgba(0, 0, 0, .9);
   }
 }
@@ -429,6 +434,13 @@ body[data-status="paused"] .dial__time { opacity: .55; }
 }
 .btn--ghost:hover { background: var(--surface-soft); color: var(--text); }
 
+.btn--danger {
+  border-color: transparent;
+  background: var(--danger);
+  color: #fff;
+}
+.btn--danger:hover { background: var(--danger); filter: brightness(1.06); }
+
 .btn--small {
   min-height: 40px;
   padding: 0 14px;
@@ -517,7 +529,8 @@ body[data-status="paused"] .dial__time { opacity: .55; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   min-width: 0;
 }
 
@@ -526,6 +539,36 @@ body[data-status="paused"] .dial__time { opacity: .55; }
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* 任务行操作组：文字按钮 + 两个图标按钮，窄屏放不下时整组换行而不是溢出 */
+.task-item__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.icon-btn--sm {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.icon-btn--sm svg { width: 16px; height: 16px; }
+
+.icon-btn--sm:hover {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.icon-btn--sm-danger:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 /* 任务操作：文字按钮，保留足够点击高度但不占版面 */
@@ -550,6 +593,12 @@ body[data-status="paused"] .dial__time { opacity: .55; }
   background: transparent;
 }
 
+/* 已完成任务的按钮只是状态说明，不再用强调色抢注意力 */
+.task-item--done .task-item__pick[disabled] {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
 .task-item--current {
   background: var(--accent-soft);
 }
@@ -566,6 +615,26 @@ body[data-status="paused"] .dial__time { opacity: .55; }
   color: var(--text-muted);
 }
 .empty-hint[hidden] { display: none; }
+
+/* 本地存储不可用时的提示，只在降级状态出现 */
+.notice {
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  font-size: .75rem;
+  line-height: 1.45;
+}
+.notice[hidden] { display: none; }
+
+.add-task__error {
+  margin-top: 8px;
+  font-size: .75rem;
+  color: var(--danger);
+}
+.add-task__error[hidden] { display: none; }
 
 /* 添加任务 */
 .add-task {
@@ -678,7 +747,7 @@ body[data-status="paused"] .dial__time { opacity: .55; }
 }
 .btn--primary:disabled:hover { background: var(--accent-soft); }
 
-/* ---------- 设置面板 ---------- */
+/* ---------- 设置 / 任务对话框 ---------- */
 .settings {
   width: min(460px, calc(100vw - 32px));
   max-height: min(86vh, 720px);
@@ -765,9 +834,7 @@ body[data-status="paused"] .dial__time { opacity: .55; }
   font-variant-numeric: tabular-nums;
 }
 .field__input:hover { border-color: var(--line-strong); }
-.field__input:focus-visible {
-  border-color: var(--accent);
-}
+/* 聚焦只保留全局的 2px outline，不再改边框色，避免出现双圈 */
 
 .field__unit {
   flex: none;
@@ -779,6 +846,12 @@ body[data-status="paused"] .dial__time { opacity: .55; }
   grid-column: 2;
   font-size: .75rem;
   color: var(--text-muted);
+}
+
+/* 单字段对话框：标签在上、输入在下，不占两列 */
+.field--single {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
 }
 
 /* 开关 */
@@ -870,6 +943,18 @@ body[data-status="paused"] .dial__time { opacity: .55; }
 .settings__foot-actions {
   display: flex;
   gap: 8px;
+}
+
+/* 删除确认：比设置面板窄，只放一句说明 */
+.confirm {
+  width: min(420px, calc(100vw - 32px));
+}
+
+.confirm__text {
+  font-size: .875rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 420px) {
