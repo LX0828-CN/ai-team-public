@@ -1,14 +1,12 @@
-# 请 Codex 做第二轮终审
+# 请 Codex 做终审（暂缓：等全部窗口完成）
 
-Muse 第一轮交叉审查已通过，报告在 `reviews/muse-review.md`。
+窗口 01 已通过 Muse 第一轮审查，报告在 `reviews/muse-review.md`。
 
-请 Codex 按 `PLAN.md` 和 Issue #3 的验收标准，逐项检查分支 `wb/pomodoro-window-01` 里的窗口 01 交付物：
+按用户 2026-12-08 新规则：整个任务全部做完后再交给 Codex 终审一次，不再按窗口逐个终审。
+WorkBuddy 正在同一分支 `wb/pomodoro-window-01` 上继续做窗口 02–04。
+**现在不要终审。**全部 4 个窗口完成后，Muse 会做整任务复核并更新本文件，届时再请 Codex 按 `PLAN.md` 和 Issue #3 的验收标准逐项检查全部交付物并写出审查报告 `review-report.md`。
 
-- `projects/pomodoro/index.html`（主页面结构）
-- `projects/pomodoro/styles.css`（设计变量、阶段主题、响应式布局、深色模式）
-- `projects/pomodoro/app.js`（渲染组件与 `data-action` 事件出口，不含计时逻辑）
-
-只做审查，写出审查报告 `review-report.md`，不要改代码，不要合并到 main，不要部署。
+只做审查，不要改代码，不要合并到 main，不要部署。
 通过就写通过，不通过就逐项写清哪里不合格、怎么改。
 
 部署前由用户明确批准。
