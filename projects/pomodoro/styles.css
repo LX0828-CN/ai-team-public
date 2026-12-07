@@ -1,0 +1,1066 @@
+/* ==========================================================================
+   番茄钟 · 页面组件与样式（窗口 01 + 窗口 02 设置面板 + 窗口 03 任务行操作
+   + 窗口 04 提醒开关与禁用态）
+   职责范围：主页面结构、计时器外观、设置与任务对话框、响应式布局。
+   数据与统计逻辑在 store.js / tasks.js，提示音与通知在 notify.js。
+   ========================================================================== */
+
+/* ---------- 设计变量 ---------- */
+:root {
+  --bg: #f6f4f1;
+  --surface: #ffffff;
+  --surface-soft: #f1eeea;
+  --text: #1d1b19;
+  --text-muted: #6d6761;
+  --line: #e4dfd8;
+  --line-strong: #d3ccc3;
+
+  /* 阶段色：专注 / 短休息 / 长休息 */
+  --phase-focus: #d0453b;
+  --phase-short: #1f8f72;
+  --phase-long: #3f5fd6;
+
+  --accent: var(--phase-focus);
+  --accent-soft: #fdecea;
+
+  --danger: #b3342a;
+  --danger-soft: #fdecea;
+
+  --radius-lg: 22px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+
+  --shadow-card: 0 1px 2px rgba(28, 24, 20, .04), 0 12px 28px -18px rgba(28, 24, 20, .28);
+
+  --ring-circ: 552.92;      /* 2πr，r = 88 */
+  --ring-progress: 1;       /* 0 = 已走完，1 = 满圈；由脚本按剩余比例更新 */
+
+  --tap: 44px;              /* 最小触控区域 */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17161a;
+    --surface: #1f1e23;
+    --surface-soft: #26252b;
+    --text: #f2efe9;
+    --text-muted: #a19c94;
+    --line: #33313a;
+    --line-strong: #443f4b;
+
+    --accent-soft: rgba(208, 69, 59, .16);
+    --danger: #c94a40;
+    --danger-soft: rgba(208, 69, 59, .18);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, .4), 0 16px 32px -22px rgba(0, 0, 0, .9);
+  }
+}
+
+/* 阶段主题：切换 body[data-phase] 即整套配色随之变化 */
+body[data-phase="short-break"] {
+  --accent: var(--phase-short);
+  --accent-soft: rgba(31, 143, 114, .12);
+}
+body[data-phase="long-break"] {
+  --accent: var(--phase-long);
+  --accent-soft: rgba(63, 95, 214, .12);
+}
+@media (prefers-color-scheme: dark) {
+  body[data-phase="short-break"] { --accent-soft: rgba(31, 143, 114, .18); }
+  body[data-phase="long-break"] { --accent-soft: rgba(63, 95, 214, .2); }
+}
+
+/* ---------- 基础 ---------- */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC",
+               "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+h1, h2, p, dl, dd, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 10;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--text);
+  color: var(--bg);
+  font-size: .875rem;
+  text-decoration: none;
+  transition: top .16s ease;
+}
+.skip-link:focus-visible { top: 12px; }
+
+/* 统一可见焦点 */
+:where(a, button, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- 顶栏 ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar__inner {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 12px clamp(16px, 4vw, 28px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--accent);
+}
+
+.brand__mark {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+
+.brand__name {
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: .01em;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: .8125rem;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.chip:hover { border-color: var(--line-strong); }
+.chip__label { color: var(--text-muted); }
+.chip__value {
+  font-weight: 650;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: var(--tap);
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color .15s ease, color .15s ease;
+}
+.icon-btn svg { width: 19px; height: 19px; }
+.icon-btn:hover { border-color: var(--line-strong); color: var(--accent); }
+
+/* ---------- 布局 ---------- */
+.layout {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 36px) clamp(16px, 4vw, 28px) 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 336px;
+  gap: clamp(16px, 2.4vw, 24px);
+  align-items: start;
+}
+
+.side {
+  display: grid;
+  gap: clamp(16px, 2.4vw, 20px);
+  min-width: 0;
+}
+
+/* ---------- 计时器卡片 ---------- */
+.timer-card {
+  min-width: 0;
+  padding: clamp(20px, 3.4vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(14px, 2.2vw, 20px);
+}
+
+.timer-card__head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.phase-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: .8125rem;
+  font-weight: 650;
+  letter-spacing: .02em;
+}
+
+.phase-badge__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.status-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .8125rem;
+  color: var(--text-muted);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+/* 计时状态：运行中 / 已暂停 / 准备开始，三种状态在视觉上可区分 */
+body[data-status="running"] .status-dot {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+body[data-status="running"] .status-text { color: var(--accent); }
+
+body[data-status="paused"] .status-dot {
+  background: #b98a1f;
+}
+body[data-status="paused"] .status-text { color: #b98a1f; }
+
+body[data-status="running"] .dial__time { opacity: 1; }
+body[data-status="paused"] .dial__time { opacity: .55; }
+
+/* ---------- 表盘 ---------- */
+.dial {
+  position: relative;
+  width: min(320px, 76vw, 46vh);
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+}
+
+.dial__ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+
+.dial__track {
+  fill: none;
+  stroke: var(--surface-soft);
+  stroke-width: 10;
+}
+
+.dial__progress {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-dasharray: var(--ring-circ);
+  stroke-dashoffset: calc(var(--ring-circ) * (1 - var(--ring-progress)));
+  transition: stroke-dashoffset .4s ease, stroke .3s ease;
+}
+
+/* 满环 / 空环：圆头端点会在起点叠出凸起，改用平头端点 */
+.dial__progress--seamless {
+  stroke-linecap: butt;
+}
+
+.dial__face {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  text-align: center;
+}
+
+.dial__time {
+  font-size: clamp(2.75rem, 11vw, 4.25rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  line-height: 1.05;
+  transition: opacity .2s ease;
+}
+
+.dial__hint {
+  font-size: .8125rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 当前任务 ---------- */
+.current-task {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  min-width: 0;
+}
+
+.current-task__label {
+  flex: none;
+  font-size: .75rem;
+  color: var(--text-muted);
+  letter-spacing: .04em;
+}
+
+.current-task__name {
+  min-width: 0;
+  font-size: .9375rem;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+/* ---------- 控制按钮 ---------- */
+.controls {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.btn {
+  min-height: var(--tap);
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: .9375rem;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease,
+              transform .06s ease;
+}
+.btn:hover { border-color: var(--line-strong); background: var(--surface-soft); }
+.btn:active { transform: translateY(1px); }
+
+.btn--primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: #fff;
+}
+.btn--primary:hover {
+  background: var(--accent);
+  filter: brightness(1.06);
+}
+
+.btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+}
+.btn--ghost:hover { background: var(--surface-soft); color: var(--text); }
+
+.btn--danger {
+  border-color: transparent;
+  background: var(--danger);
+  color: #fff;
+}
+.btn--danger:hover { background: var(--danger); filter: brightness(1.06); }
+
+.btn--small {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: .875rem;
+  flex: none;
+}
+
+/* ---------- 侧栏面板 ---------- */
+.panel {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.panel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.panel__title {
+  font-size: .9375rem;
+  font-weight: 650;
+}
+
+.panel__meta {
+  font-size: .75rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+/* 任务列表 */
+.task-list {
+  display: grid;
+  gap: 2px;
+}
+
+.task-item {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 4px 6px;
+  align-items: start;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  min-width: 0;
+}
+.task-item:hover { background: var(--surface-soft); }
+
+/* 勾选命中区 40×40，可视勾选框仍为 20×20，避免触控误点 */
+.task-item__check-hit {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.task-item__check {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.task-item__body {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.task-item__title {
+  font-size: .875rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.task-item__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.task-item__meta {
+  font-size: .75rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 任务行操作组：文字按钮 + 两个图标按钮，窄屏放不下时整组换行而不是溢出 */
+.task-item__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.icon-btn--sm {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.icon-btn--sm svg { width: 16px; height: 16px; }
+
+.icon-btn--sm:hover {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.icon-btn--sm-danger:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* 任务操作：文字按钮，保留足够点击高度但不占版面 */
+.task-item__pick {
+  flex: none;
+  min-height: 36px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: .75rem;
+  cursor: pointer;
+  transition: color .15s ease, background .15s ease;
+}
+.task-item__pick:hover { color: var(--accent); background: var(--accent-soft); }
+.task-item__pick[disabled] {
+  color: var(--accent);
+  font-weight: 600;
+  cursor: default;
+  background: transparent;
+}
+
+/* 已完成任务的按钮只是状态说明，不再用强调色抢注意力 */
+.task-item--done .task-item__pick[disabled] {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.task-item--current {
+  background: var(--accent-soft);
+}
+.task-item--current .task-item__title { color: var(--accent); font-weight: 600; }
+
+.task-item--done .task-item__title {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.empty-hint {
+  padding: 10px 4px;
+  font-size: .8125rem;
+  color: var(--text-muted);
+}
+.empty-hint[hidden] { display: none; }
+
+/* 本地存储不可用时的提示，只在降级状态出现 */
+.notice {
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  font-size: .75rem;
+  line-height: 1.45;
+}
+.notice[hidden] { display: none; }
+
+.add-task__error {
+  margin-top: 8px;
+  font-size: .75rem;
+  color: var(--danger);
+}
+.add-task__error[hidden] { display: none; }
+
+/* 添加任务 */
+.add-task {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+
+.add-task__input {
+  min-width: 0;
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: .875rem;
+}
+.add-task__input::placeholder { color: var(--text-muted); }
+.add-task__input:hover { border-color: var(--line-strong); }
+
+/* ---------- 今日进度 ---------- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.stat {
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  min-width: 0;
+}
+
+.stat__label {
+  font-size: .75rem;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.stat__value {
+  font-size: 1.25rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.stat__unit {
+  margin-left: 2px;
+  font-size: .75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.goal__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: .75rem;
+  color: var(--text-muted);
+}
+
+.goal__count {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  font-weight: 550;
+}
+
+.goal__bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  overflow: hidden;
+}
+
+.goal__fill {
+  display: block;
+  height: 100%;
+  width: calc(var(--goal-progress, 0) * 100%);
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width .3s ease;
+}
+
+/* ---------- 按钮禁用态 ---------- */
+.btn:disabled {
+  opacity: .5;
+  cursor: default;
+}
+.btn:disabled:hover {
+  background: var(--surface);
+  border-color: var(--line);
+}
+/* 运行中的主按钮兼作状态显示：保持可读的强调色浅底，而不是半透明红色 */
+.btn--primary:disabled {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: transparent;
+  opacity: 1;
+  cursor: default;
+}
+.btn--primary:disabled:hover { background: var(--accent-soft); }
+
+/* ---------- 设置 / 任务对话框 ---------- */
+.settings {
+  width: min(460px, calc(100vw - 32px));
+  max-height: min(86vh, 720px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 60px -24px rgba(20, 16, 12, .45);
+  /* 内容交给表单自己滚：标题和底部按钮不跟着滚走 */
+  overflow: hidden;
+}
+
+.settings::backdrop {
+  background: rgba(18, 16, 14, .42);
+  backdrop-filter: blur(2px);
+}
+
+.settings__form {
+  display: grid;
+  grid-auto-rows: min-content;
+  align-content: start;
+  gap: 16px;
+  padding: clamp(16px, 3vw, 22px) clamp(16px, 3vw, 22px) 0;
+  max-height: inherit;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.settings__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.settings__title {
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+.settings__group {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.settings__legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: var(--text-muted);
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(72px, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.field__label {
+  font-size: .875rem;
+}
+
+.field__control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.field__input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: .9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.field__input:hover { border-color: var(--line-strong); }
+/* 聚焦只保留全局的 2px outline，不再改边框色，避免出现双圈 */
+
+.field__unit {
+  flex: none;
+  font-size: .8125rem;
+  color: var(--text-muted);
+}
+
+.field__hint {
+  grid-column: 2;
+  font-size: .75rem;
+  color: var(--text-muted);
+}
+
+/* 单字段对话框：标签在上、输入在下，不占两列 */
+.field--single {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+/* 开关 */
+.switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.switch__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  opacity: 0;
+}
+
+.switch__track {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  margin-top: 1px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  transition: background .18s ease;
+}
+
+.switch__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(20, 16, 12, .3);
+  transition: transform .18s ease;
+}
+
+.switch__input:checked + .switch__track { background: var(--accent); }
+.switch__input:checked + .switch__track .switch__thumb { transform: translateX(18px); }
+/* 浏览器不支持桌面通知时开关置灰，避免“看起来能开其实没用” */
+.switch__input:disabled + .switch__track {
+  background: var(--surface-soft);
+  opacity: .7;
+}
+.switch__input:disabled + .switch__track .switch__thumb { background: var(--line-strong); }
+.switch__input:focus-visible + .switch__track {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.switch__text {
+  display: grid;
+  gap: 2px;
+  font-size: .875rem;
+  min-width: 0;
+}
+
+.switch__sub {
+  font-size: .75rem;
+  color: var(--text-muted);
+}
+
+.settings__error {
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: #fdecea;
+  color: #a8322a;
+  font-size: .8125rem;
+  border: 1px solid #f3c9c4;
+}
+.settings__error[hidden] { display: none; }
+
+@media (prefers-color-scheme: dark) {
+  .settings__error {
+    background: rgba(208, 69, 59, .16);
+    border-color: rgba(208, 69, 59, .32);
+    color: #ff9d94;
+  }
+}
+
+.settings__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  /* 面板变高（提醒开关）后，窄屏/低视口里把按钮固定在底部，不用滚到底才能保存 */
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-top: 2px;
+  padding: 12px 0 calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 -10px 16px -14px rgba(28, 24, 20, .45);
+}
+
+.settings__foot-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* 删除确认：比设置面板窄，只放一句说明 */
+.confirm {
+  width: min(420px, calc(100vw - 32px));
+}
+
+.confirm__text {
+  font-size: .875rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+  .field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .field__hint { grid-column: 1; }
+  /* 窄屏保持一行：空间不够时操作组整组换行，避免“恢复默认”被压到边框上 */
+  .settings__foot {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .settings__foot-actions {
+    margin-left: auto;
+  }
+}
+
+/* ---------- 响应式 ---------- */
+
+/* 平板/窄桌面：侧栏收窄 */
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* 手机：单列，计时器优先，按钮不挤成一行 */
+@media (max-width: 620px) {
+  .topbar__inner { padding-block: 10px; }
+
+  .layout {
+    padding-bottom: 32px;
+  }
+
+  .timer-card {
+    padding: 18px 16px 20px;
+    gap: 14px;
+  }
+
+  .side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dial {
+    width: min(280px, 78vw, 42vh);
+  }
+
+  .controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .btn { min-height: 46px; }
+
+  .current-task {
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+}
+
+/* 极窄屏：只收起顶栏里最长的那个词，统计仍保持三列 */
+@media (max-width: 360px) {
+  .chip__label--long { display: none; }
+  .stat { padding: 8px 6px; }
+  .stat__value { font-size: 1.125rem; }
+  .stat__label { font-size: .6875rem; }
+}
+
+/* 触屏设备去掉 hover 遗留效果依赖 */
+@media (hover: none) {
+  .btn:hover { background: var(--surface); border-color: var(--line); }
+  .btn--primary:hover { background: var(--accent); }
+  .task-item:hover { background: none; }
+}
+
+/* 尊重系统减少动效偏好 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="description" content="轻量专注计时网页：番茄钟计时、任务清单与今日进度。" />
+  <title>番茄钟 · 专注计时</title>
+  <!-- 内联图标：不额外加文件，也避免浏览器请求 favicon.ico 时在控制台报 404 -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='19' r='10' fill='%23d0453b'/%3E%3Cpath d='M16 9.5c-2-2-5-2.4-5.6-.9-.4 1.2 1.4 2.5 3.3 2.8M16 9.5c2-2 5-2.4 5.6-.9.4 1.2-1.4 2.5-3.3 2.8' stroke='%231f8f72' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <div class="brand">
+        <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="14" r="7.2" fill="currentColor" opacity=".18" />
+          <circle cx="12" cy="14" r="7.2" fill="none" stroke="currentColor" stroke-width="1.8" />
+          <path d="M12 6.6c-1.6-1.5-3.9-1.7-4.3-.6-.3.9 1.1 1.9 2.5 2.1M12 6.6c1.6-1.5 3.9-1.7 4.3-.6.3.9-1.1 1.9-2.5 2.1"
+                fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        <span class="brand__name">番茄钟</span>
+      </div>
+
+      <nav class="topbar__actions" aria-label="快捷入口">
+        <button class="chip" type="button" data-action="open-stats" aria-haspopup="dialog">
+          <span class="chip__label">今日</span>
+          <span class="chip__value" data-role="topbar-tomatoes">0</span>
+          <span class="chip__label chip__label--long">个番茄</span>
+        </button>
+        <button class="icon-btn" type="button" data-action="open-settings" aria-label="打开设置" title="设置">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8" />
+            <path d="M12 3.6v2.2M12 18.2v2.2M4.6 12h2.2M17.2 12h2.2M6.7 6.7l1.6 1.6M15.7 15.7l1.6 1.6M17.3 6.7l-1.6 1.6M8.3 15.7l-1.6 1.6"
+                  fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="layout">
+    <h1 class="visually-hidden">番茄钟 · 专注计时</h1>
+
+    <!-- 读屏播报：只在开始/暂停/阶段切换时更新，不随每秒倒计时播报 -->
+    <p class="visually-hidden" data-role="sr-status" role="status" aria-live="polite"></p>
+
+    <!-- 计时器 -->
+    <section class="timer-card" aria-labelledby="timer-heading">
+      <div class="timer-card__head">
+        <p class="phase-badge" id="timer-heading">
+          <span class="phase-badge__dot" aria-hidden="true"></span>
+          <span data-role="phase-name">专注</span>
+        </p>
+        <p class="status-text" data-role="status-text">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span data-role="status-label">准备开始</span>
+        </p>
+      </div>
+
+      <div class="dial">
+        <svg class="dial__ring" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+          <circle class="dial__track" cx="100" cy="100" r="88" />
+          <circle class="dial__progress" cx="100" cy="100" r="88" />
+        </svg>
+        <div class="dial__face">
+          <p class="dial__time" data-role="time" role="timer" aria-live="off">25:00</p>
+          <p class="dial__hint" data-role="round">第 1 轮 · 距长休息 4 个番茄</p>
+        </div>
+      </div>
+
+      <div class="current-task">
+        <span class="current-task__label">当前任务</span>
+        <span class="current-task__name" data-role="current-task">未选择任务</span>
+      </div>
+
+      <div class="controls" role="group" aria-label="计时控制">
+        <button class="btn btn--primary" type="button" data-action="start">开始</button>
+        <button class="btn" type="button" data-action="pause">暂停</button>
+        <button class="btn" type="button" data-action="reset">重置</button>
+        <button class="btn btn--ghost" type="button" data-action="skip">跳过</button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <!-- 任务清单 -->
+      <section class="panel" aria-labelledby="tasks-heading">
+        <div class="panel__head">
+          <h2 class="panel__title" id="tasks-heading">任务清单</h2>
+          <span class="panel__meta" data-role="task-count">0 项</span>
+        </div>
+
+        <ul class="task-list" data-role="task-list"></ul>
+
+        <p class="empty-hint" data-role="task-empty">还没有任务，先添加一个要专注的事。</p>
+
+        <p class="notice" data-role="storage-notice" hidden>
+          浏览器本地存储不可用（常见于隐私模式），本次的任务与设置只在当前页面有效。
+        </p>
+
+        <form class="add-task" data-role="add-task-form" autocomplete="off">
+          <label class="visually-hidden" for="new-task">新任务名称</label>
+          <input class="add-task__input" id="new-task" name="title" type="text"
+                 placeholder="添加任务，回车确认" maxlength="80" />
+          <button class="btn btn--small" type="submit">添加</button>
+        </form>
+
+        <p class="add-task__error" data-role="task-error" role="alert" hidden></p>
+      </section>
+
+      <!-- 今日进度 -->
+      <section class="panel" aria-labelledby="today-heading" data-role="today-panel">
+        <div class="panel__head">
+          <h2 class="panel__title" id="today-heading" tabindex="-1">今日进度</h2>
+          <span class="panel__meta" data-role="today-date"></span>
+        </div>
+
+        <dl class="stats">
+          <div class="stat">
+            <dt class="stat__label">番茄数</dt>
+            <dd class="stat__value" data-role="stat-tomatoes">0</dd>
+          </div>
+          <div class="stat">
+            <dt class="stat__label">专注时长</dt>
+            <dd class="stat__value" data-role="stat-minutes">0<span class="stat__unit">分钟</span></dd>
+          </div>
+          <div class="stat">
+            <dt class="stat__label">完成任务</dt>
+            <dd class="stat__value" data-role="stat-done">0</dd>
+          </div>
+        </dl>
+
+        <div class="goal">
+          <div class="goal__head">
+            <span>今日目标</span>
+            <span class="goal__count" data-role="goal-count">0 / 8</span>
+          </div>
+          <div class="goal__bar" role="progressbar" aria-valuemin="0" aria-valuemax="8"
+               aria-valuenow="0" aria-label="今日番茄目标进度" data-role="goal-bar">
+            <span class="goal__fill" data-role="goal-fill"></span>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- 设置面板 -->
+  <dialog class="settings" id="settings" aria-labelledby="settings-title">
+    <form class="settings__form" data-role="settings-form" novalidate>
+      <header class="settings__head">
+        <h2 class="settings__title" id="settings-title">设置</h2>
+        <button class="icon-btn" type="button" data-action="close-settings" aria-label="关闭设置">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor"
+                  stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </header>
+
+      <fieldset class="settings__group">
+        <legend class="settings__legend">阶段时长</legend>
+
+        <div class="field">
+          <label class="field__label" for="set-focus">专注</label>
+          <div class="field__control">
+            <input class="field__input" id="set-focus" name="focus" type="number"
+                   inputmode="numeric" min="1" max="90" step="1" />
+            <span class="field__unit">分钟</span>
+          </div>
+          <p class="field__hint">1–90 分钟</p>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="set-short">短休息</label>
+          <div class="field__control">
+            <input class="field__input" id="set-short" name="shortBreak" type="number"
+                   inputmode="numeric" min="1" max="30" step="1" />
+            <span class="field__unit">分钟</span>
+          </div>
+          <p class="field__hint">1–30 分钟</p>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="set-long">长休息</label>
+          <div class="field__control">
+            <input class="field__input" id="set-long" name="longBreak" type="number"
+                   inputmode="numeric" min="5" max="60" step="1" />
+            <span class="field__unit">分钟</span>
+          </div>
+          <p class="field__hint">5–60 分钟</p>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="set-interval">长休息间隔</label>
+          <div class="field__control">
+            <input class="field__input" id="set-interval" name="interval" type="number"
+                   inputmode="numeric" min="2" max="8" step="1" />
+            <span class="field__unit">个番茄</span>
+          </div>
+          <p class="field__hint">2–8 个专注番茄后进入长休息</p>
+        </div>
+      </fieldset>
+
+      <fieldset class="settings__group">
+        <legend class="settings__legend">行为</legend>
+
+        <label class="switch">
+          <input class="switch__input" type="checkbox" name="autoStart" />
+          <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+          <span class="switch__text">
+            阶段结束后自动开始下一阶段
+            <span class="switch__sub">关闭时结束后停在待开始状态</span>
+          </span>
+        </label>
+      </fieldset>
+
+      <fieldset class="settings__group">
+        <legend class="settings__legend">提醒</legend>
+
+        <label class="switch">
+          <input class="switch__input" type="checkbox" name="sound" />
+          <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+          <span class="switch__text">
+            阶段结束提示音
+            <span class="switch__sub">专注或休息走完时响一小段提示音</span>
+          </span>
+        </label>
+
+        <label class="switch">
+          <input class="switch__input" type="checkbox" name="notify" />
+          <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+          <span class="switch__text">
+            桌面通知
+            <span class="switch__sub" data-role="notify-hint">页面切到后台时，阶段结束发一条系统通知</span>
+          </span>
+        </label>
+      </fieldset>
+
+      <p class="settings__error" data-role="settings-error" role="alert" hidden></p>
+
+      <footer class="settings__foot">
+        <button class="btn btn--ghost" type="button" data-action="reset-settings">恢复默认</button>
+        <div class="settings__foot-actions">
+          <button class="btn" type="button" data-action="close-settings">取消</button>
+          <button class="btn btn--primary" type="submit">保存</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- 重命名任务 -->
+  <dialog class="settings" id="task-edit" aria-labelledby="task-edit-title">
+    <form class="settings__form" data-role="task-edit-form" autocomplete="off" novalidate>
+      <header class="settings__head">
+        <h2 class="settings__title" id="task-edit-title">编辑任务</h2>
+        <button class="icon-btn" type="button" data-action="cancel-task-edit" aria-label="关闭">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor"
+                  stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="field field--single">
+        <label class="field__label" for="edit-task-title">任务名称</label>
+        <div class="field__control">
+          <input class="field__input" id="edit-task-title" name="title" type="text"
+                 maxlength="80" autocomplete="off" />
+        </div>
+      </div>
+
+      <p class="settings__error" data-role="task-edit-error" role="alert" hidden></p>
+
+      <footer class="settings__foot">
+        <span></span>
+        <div class="settings__foot-actions">
+          <button class="btn" type="button" data-action="cancel-task-edit">取消</button>
+          <button class="btn btn--primary" type="submit">保存</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- 删除任务确认 -->
+  <dialog class="settings confirm" id="confirm-delete" aria-labelledby="confirm-delete-title">
+    <form class="settings__form" data-role="confirm-delete-form">
+      <header class="settings__head">
+        <h2 class="settings__title" id="confirm-delete-title">删除任务</h2>
+        <button class="icon-btn" type="button" data-action="cancel-delete" aria-label="关闭">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor"
+                  stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </header>
+
+      <p class="confirm__text" data-role="confirm-delete-text"></p>
+
+      <footer class="settings__foot">
+        <span></span>
+        <div class="settings__foot-actions">
+          <button class="btn" type="button" data-action="cancel-delete">取消</button>
+          <button class="btn btn--danger" type="submit">删除</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+  <script src="timer.js"></script>
+  <script src="store.js"></script>
+  <script src="tasks.js"></script>
+  <script src="notify.js"></script>
+</body>
+</html>
