@@ -208,7 +208,10 @@
     /* 供后续窗口直接拿到某个 action 对应的元素 */
     element: function (action) {
       return document.querySelector('[data-action="' + action + '"]');
-    }
+    },
+
+    /* 时间格式化，计时器与页面标题共用一套规则 */
+    formatTime: formatTime
   };
 
   /* 事件委托：把 data-action 点击转成回调，避免后续窗口反复改 DOM 绑定 */

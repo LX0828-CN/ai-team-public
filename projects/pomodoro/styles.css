@@ -1,7 +1,7 @@
 /* ==========================================================================
-   番茄钟 · 页面组件与样式（窗口 01）
-   职责范围：主页面结构、计时器外观、响应式布局。
-   计时状态机、设置面板、任务持久化与统计逻辑在后续窗口补充。
+   番茄钟 · 页面组件与样式（窗口 01 + 窗口 02 设置面板）
+   职责范围：主页面结构、计时器外观、设置面板、响应式布局。
+   任务持久化与统计逻辑在窗口 03 补充。
    ========================================================================== */
 
 /* ---------- 设计变量 ---------- */
@@ -657,6 +657,234 @@ body[data-status="paused"] .dial__time { opacity: .55; }
   border-radius: inherit;
   background: var(--accent);
   transition: width .3s ease;
+}
+
+/* ---------- 按钮禁用态 ---------- */
+.btn:disabled {
+  opacity: .5;
+  cursor: default;
+}
+.btn:disabled:hover {
+  background: var(--surface);
+  border-color: var(--line);
+}
+/* 运行中的主按钮兼作状态显示：保持可读的强调色浅底，而不是半透明红色 */
+.btn--primary:disabled {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: transparent;
+  opacity: 1;
+  cursor: default;
+}
+.btn--primary:disabled:hover { background: var(--accent-soft); }
+
+/* ---------- 设置面板 ---------- */
+.settings {
+  width: min(460px, calc(100vw - 32px));
+  max-height: min(86vh, 720px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 60px -24px rgba(20, 16, 12, .45);
+  overflow: auto;
+}
+
+.settings::backdrop {
+  background: rgba(18, 16, 14, .42);
+  backdrop-filter: blur(2px);
+}
+
+.settings__form {
+  display: grid;
+  gap: 18px;
+  padding: clamp(16px, 3vw, 22px);
+}
+
+.settings__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.settings__title {
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+.settings__group {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.settings__legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: var(--text-muted);
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(72px, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.field__label {
+  font-size: .875rem;
+}
+
+.field__control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.field__input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: .9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.field__input:hover { border-color: var(--line-strong); }
+.field__input:focus-visible {
+  border-color: var(--accent);
+}
+
+.field__unit {
+  flex: none;
+  font-size: .8125rem;
+  color: var(--text-muted);
+}
+
+.field__hint {
+  grid-column: 2;
+  font-size: .75rem;
+  color: var(--text-muted);
+}
+
+/* 开关 */
+.switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.switch__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  opacity: 0;
+}
+
+.switch__track {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  margin-top: 1px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  transition: background .18s ease;
+}
+
+.switch__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(20, 16, 12, .3);
+  transition: transform .18s ease;
+}
+
+.switch__input:checked + .switch__track { background: var(--accent); }
+.switch__input:checked + .switch__track .switch__thumb { transform: translateX(18px); }
+.switch__input:focus-visible + .switch__track {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.switch__text {
+  display: grid;
+  gap: 2px;
+  font-size: .875rem;
+  min-width: 0;
+}
+
+.switch__sub {
+  font-size: .75rem;
+  color: var(--text-muted);
+}
+
+.settings__error {
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: #fdecea;
+  color: #a8322a;
+  font-size: .8125rem;
+  border: 1px solid #f3c9c4;
+}
+.settings__error[hidden] { display: none; }
+
+@media (prefers-color-scheme: dark) {
+  .settings__error {
+    background: rgba(208, 69, 59, .16);
+    border-color: rgba(208, 69, 59, .32);
+    color: #ff9d94;
+  }
+}
+
+.settings__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.settings__foot-actions {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 420px) {
+  .field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .field__hint { grid-column: 1; }
+  /* 窄屏保持一行：空间不够时操作组整组换行，避免“恢复默认”被压到边框上 */
+  .settings__foot {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .settings__foot-actions {
+    margin-left: auto;
+  }
 }
 
 /* ---------- 响应式 ---------- */
