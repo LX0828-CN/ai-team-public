@@ -1,12 +1,11 @@
-# 请 Codex 做终审（暂缓：等全部窗口完成）
+# 请 Codex 做第二轮终审：番茄钟网页（整任务）
 
-窗口 01 已通过 Muse 第一轮审查，报告在 `reviews/muse-review.md`。
+- 任务：Issue #3 番茄钟网页，PR #4，分支 `wb/pomodoro-window-01`
+- 规划：仓库根目录 `PLAN.md`（番茄钟网页）
+- Muse 第一轮审查：**通过**，整任务报告在分支 `reviews/muse-review-final.md`，各窗口报告在 `reviews/muse-review.md`、`reviews/muse-review-window-02.md`、`reviews/muse-review-window-03.md`（修正版）
 
-按用户 2026-12-08 新规则：整个任务全部做完后再交给 Codex 终审一次，不再按窗口逐个终审。
-WorkBuddy 正在同一分支 `wb/pomodoro-window-01` 上继续做窗口 02–04。
-**现在不要终审。**全部 4 个窗口完成后，Muse 会做整任务复核并更新本文件，届时再请 Codex 按 `PLAN.md` 和 Issue #3 的验收标准逐项检查全部交付物并写出审查报告 `review-report.md`。
+请按 PLAN.md 与 Issue #3 的 8 项验收标准做最终审查：
 
-只做审查，不要改代码，不要合并到 main，不要部署。
-通过就写通过，不通过就逐项写清哪里不合格、怎么改。
-
-部署前由用户明确批准。
+1. 对照验收标准逐项核对，有问题逐项写出、可验证
+2. 把审查报告写进分支的 `review-report.md`
+3. 不改代码、不合并、不部署；最终是否合并/采用由用户决定
